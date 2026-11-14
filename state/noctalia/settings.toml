@@ -22,9 +22,8 @@ start = [ "launcher", "spacer_1", "clock", "group:g1", "spacer_1", "active_windo
     padding = 6.0
 
 [control_center]
-hidden_tabs = [ "weather" ]
 sidebar_section = "none"
-width = 800
+width = 900
 
 [desktop_widgets]
 schema_version = 2
@@ -58,13 +57,30 @@ widget_order = [ "desktop-widget-0000000000000001" ]
 
 [dock]
 active_monitor_only = true
-auto_hide = true
-background_opacity = 0.58999998681247234
+background_opacity = 0.4999999888241291
 enabled = true
-icon_size = 49
+icon_size = 44
 reserve_space = false
 show_dots = true
 show_instance_count = false
+
+[idle]
+behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
+
+    [idle.behavior.lock]
+    action = "lock"
+    enabled = true
+    timeout = 600.0
+
+    [idle.behavior.lock-and-suspend]
+    action = "lock_and_suspend"
+    enabled = false
+    timeout = 900.0
+
+    [idle.behavior.screen-off]
+    action = "screen_off"
+    enabled = false
+    timeout = 660.0
 
 [lockscreen_widgets]
 enabled = false
@@ -139,11 +155,13 @@ scale = 0.80000000447034836
 enabled = [ "profidev/hypr-screen-mirror", "linux-fertxo/hyprland-visual-editor", "michael-retunzew/hyprland-settings" ]
 
 [shell]
+avatar_path = "/home/felipe/Imagens/EGS_Battlefield6_BattlefieldStudios_S1_2560x1440-6a45f8547ef32debb4e18b178809d63a.jpg"
 corner_radius_scale = 0.60000000894069672
+panel_anchor_bar = "default"
 
     [shell.panel]
     control_center_position = "center"
-    transparency_mode = "soft"
+    transparency_mode = "glass"
 
     [shell.screenshot]
     copy_to_clipboard = true

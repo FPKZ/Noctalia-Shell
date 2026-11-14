@@ -144,10 +144,9 @@ show_labels = false
 
 [dock]
 active_monitor_only = true
-auto_hide = true
-background_opacity = 0.59
+background_opacity = 0.50
 enabled = true
-icon_size = 49
+icon_size = 44
 reserve_space = false
 show_dots = true
 show_instance_count = false
