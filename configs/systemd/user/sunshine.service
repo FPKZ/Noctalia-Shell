@@ -1,0 +1,13 @@
+[Unit]
+Description=Sunshine Game Stream Server for Moonlight
+After=network.target
+
+[Service]
+Type=simple
+Environment=RADV_QUEUE_DISABLE=venc
+ExecStart=/usr/bin/sunshine
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
