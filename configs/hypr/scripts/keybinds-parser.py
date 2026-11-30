@@ -143,31 +143,69 @@ ACTION_MAP = {
     "keybinds": ("❓ [AJUDA]", "Exibir este menu de atalhos")
 }
 
+SYMBOL_TO_XKB = {
+    "+": "plus", "-": "minus", "=": "equal", "/": "slash", "*": "asterisk",
+    "\\": "backslash", "[": "bracketleft", "]": "bracketright", "{": "braceleft",
+    "}": "braceright", ";": "semicolon", ":": "colon", "'": "apostrophe",
+    '"': "quotedbl", ",": "comma", ".": "period", "<": "less", ">": "greater",
+    "?": "question", "~": "asciitilde", "`": "grave", "!": "exclam", "@": "at",
+    "#": "numbersign", "$": "dollar", "%": "percent", "^": "asciicircum",
+    "&": "ampersand", "(": "parenleft", ")": "parenright", "_": "underscore",
+}
+XKB_CANONICAL = {v: v for v in SYMBOL_TO_XKB.values()}
+
+def split_combo(combo_str: str) -> list:
+    """Divide uma string de atalho em suas partes constituintes sem quebrar a tecla '+'."""
+    s = combo_str.strip()
+    if not s:
+        return []
+
+    # 1. Se tem o delimitador canônico com espaços " + "
+    if " + " in s:
+        return [t.strip() for t in s.split(" + ") if t.strip()]
+
+    # 2. Se termina com "++", significa que a última tecla é "+"
+    if s.endswith("++"):
+        prefix = s[:-2]
+        tokens = [t.strip() for t in prefix.split("+") if t.strip()]
+        tokens.append("+")
+        return tokens
+
+    # 3. Se for apenas "+"
+    if s == "+":
+        return ["+"]
+
+    # 4. Caso padrão com '+' colado
+    return [t.strip() for t in s.split("+") if t.strip()]
+
 def clean_key_name(k):
     k = k.replace('mainMod .. " + SUPER_L"', 'Super (Soltar)')
     k = k.replace('SUPER_L', 'Super (Soltar)')
     k = k.replace('mainMod .. " + ', 'Super + ')
     k = k.replace('mainMod', 'Super')
     k = k.replace('"', '').strip()
-    k = re.sub(r'\s*\+\s*', ' + ', k)
     k = k.replace('Return', 'Enter')
     k = k.replace('Escape', 'Esc')
     k = k.replace('period', '.')
     k = k.replace('slash', '/')
+    k = k.replace('Plus', '+').replace('plus', '+')
+    k = k.replace('Minus', '-').replace('minus', '-')
+    k = k.replace('equal', '=')
     k = k.replace('mouse:272', 'Botão Esquerdo')
     k = k.replace('mouse:273', 'Botão Direito')
     k = k.replace('mouse_up', 'Scroll Cima')
     k = k.replace('mouse_down', 'Scroll Baixo')
     k = k.replace('SHIFT', 'Shift').replace('CONTROL', 'Ctrl').replace('ALT', 'Alt')
-    return k
+    parts = split_combo(k)
+    return " + ".join(parts)
 
 def readable_key_to_lua(readable_key):
-    """Converte formato legível (ex: Super + Shift + Q) para código Lua do binds.lua."""
+    """Converte formato legível (ex: Super + Shift + Q, Super + +) para código Lua do binds.lua."""
     rk_clean = readable_key.strip()
     if rk_clean in ("Super", "Super (Soltar)", "Super (Ao Soltar)", "SUPER_L"):
         return 'mainMod .. " + SUPER_L"'
 
-    parts = [p.strip() for p in readable_key.split("+")]
+    parts = split_combo(readable_key)
     lua_parts = []
     for p in parts:
         pl = p.lower()
@@ -183,6 +221,10 @@ def readable_key_to_lua(readable_key):
             lua_parts.append('"Return"')
         elif pl in ("esc", "escape"):
             lua_parts.append('"Escape"')
+        elif p in SYMBOL_TO_XKB:
+            lua_parts.append(f'"{SYMBOL_TO_XKB[p]}"')
+        elif pl in XKB_CANONICAL:
+            lua_parts.append(f'"{XKB_CANONICAL[pl]}"')
         else:
             lua_parts.append(f'"{p}"')
 
@@ -618,34 +660,40 @@ def normalize_combo(combo: str) -> str:
     """Normaliza uma string de atalho para formato canônico comparável."""
     if not combo:
         return ""
-    c = combo.strip().lower()
-    if "soltar" in c:
+    c = combo.strip()
+    c_lower = c.lower()
+    if "soltar" in c_lower:
         return "super_release"
-    parts = [p.strip() for p in c.split("+") if p.strip()]
+    parts = split_combo(c)
     mod_order = {"super": 1, "meta": 1, "win": 1, "ctrl": 2, "control": 2, "shift": 3, "alt": 4, "altgr": 4}
     norm_mods = []
     others = []
     for p in parts:
-        if p in ("super", "meta", "win", "super_l", "super_r"):
+        pl = p.lower()
+        if pl in ("super", "meta", "win", "super_l", "super_r"):
             if "super" not in norm_mods:
                 norm_mods.append("super")
-        elif p in ("ctrl", "control", "ctrl_l", "ctrl_r"):
+        elif pl in ("ctrl", "control", "ctrl_l", "ctrl_r"):
             if "ctrl" not in norm_mods:
                 norm_mods.append("ctrl")
-        elif p in ("shift", "shift_l", "shift_r"):
+        elif pl in ("shift", "shift_l", "shift_r"):
             if "shift" not in norm_mods:
                 norm_mods.append("shift")
-        elif p in ("alt", "alt_l", "alt_r", "altgr"):
+        elif pl in ("alt", "alt_l", "alt_r", "altgr"):
             if "alt" not in norm_mods:
                 norm_mods.append("alt")
-        elif p in ("escape", "esc"):
+        elif pl in ("escape", "esc"):
             others.append("esc")
-        elif p in ("return", "enter"):
+        elif pl in ("return", "enter"):
             others.append("enter")
-        elif p in ("space", "espaço"):
+        elif pl in ("space", "espaço"):
             others.append("space")
+        elif p in SYMBOL_TO_XKB:
+            others.append(SYMBOL_TO_XKB[p])
+        elif pl in XKB_CANONICAL:
+            others.append(XKB_CANONICAL[pl])
         else:
-            others.append(p)
+            others.append(pl)
     norm_mods.sort(key=lambda m: mod_order.get(m, 99))
     return "+".join(norm_mods + sorted(others))
 

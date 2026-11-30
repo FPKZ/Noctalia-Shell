@@ -184,5 +184,26 @@ class TestWidgetsAndDialogs(unittest.TestCase):
         self.assertFalse(dialog.conflict_banner.isHidden())
         self.assertIn("disponível", dialog.conflict_banner.text().lower())
 
+    def test_add_shortcut_symbol_plus_preview(self):
+        dialog = AddShortcutDialog(theme=DEFAULT_THEME)
+        dialog.key_recorder.set_combo("Super + +")
+        # combo_string deve gerar 'plus' para o Hyprland e não quebrar com '+  +'
+        self.assertEqual(dialog.get_combo_string(), 'mainMod .. " + plus"')
+        dialog.update_preview()
+        self.assertIn('hl.bind(mainMod .. " + plus"', dialog.preview_box.text())
+
+    def test_edit_shortcut_symbol_plus_preview(self):
+        sample_item = {
+            "key": "Super + +",
+            "desc": "Aumentar Volume",
+            "raw_action": 'hl.dsp.exec_cmd("noctalia msg volume-up")',
+            "source_type": "custom",
+            "source_file": "/tmp/dummy_custom.lua",
+            "line_number": 19
+        }
+        dialog = EditShortcutDialog(bind_item=sample_item, theme=DEFAULT_THEME)
+        self.assertEqual(dialog.key_recorder.get_combo(), "Super + +")
+        self.assertIn('hl.bind(mainMod .. " + plus"', dialog.preview_box.text())
+
 if __name__ == "__main__":
     unittest.main()
