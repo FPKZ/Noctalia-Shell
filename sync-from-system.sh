@@ -173,6 +173,8 @@ while IFS= read -r sel_app; do
         --exclude="*.pak" --exclude="*.bin" --exclude="discord_asset_cache" \
         --exclude="Cookies*" --exclude="Local Storage" --exclude="Shared*" \
         --exclude="WebStorage" --exclude="TransportSecurity" --exclude="Network Persistent State" \
+        --exclude="*secrets*" --exclude="*secret*.json" --exclude="*.sqlite*" --exclude="*.wal" --exclude="*.shm" \
+        --exclude="*token*" --exclude="*.pem" --exclude="*.key" --exclude="*.env*" --exclude="credentials*" \
         "$USER_HOME/.config/$sel_app/" "$SCRIPT_DIR/configs/apps/$sel_app/" 2>/dev/null || true
 done < "$TMP_SELECTED"
 rm -f "$TMP_SELECTED"

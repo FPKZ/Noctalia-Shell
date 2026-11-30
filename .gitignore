@@ -5,3 +5,17 @@
 .DS_Store
 __pycache__/
 *.pyc
+
+# Segredos, tokens e arquivos confidenciais
+*secrets*
+*secret*.json
+*token*
+*.pem
+*.key
+*.env*
+credentials*
+*.sqlite*
+*.wal
+*.shm
+
+

@@ -1,8 +1,8 @@
-config_version = 15
+config_version = 20
 
 [bar.default]
 auto_hide_delay_ms = 500
-background_opacity = 0.78999998234212399
+background_opacity = 0.789999982342124
 center = [ "workspaces" ]
 end = [ "media", "spacer_1", "tray", "notifications", "network", "volume", "spacer_1", "session" ]
 margin_opposite_edge = 1
@@ -38,7 +38,7 @@ widget_order = [ "desktop-widget-0000000000000001" ]
     box_height = 0.0
     box_width = 0.0
     cx = 95.0
-    cy = 99.600006103515625
+    cy = 99.60000610351562
     output = "DP-1"
     placement_height = 1080.0
     placement_width = 1920.0
@@ -48,7 +48,7 @@ widget_order = [ "desktop-widget-0000000000000001" ]
         [desktop_widgets.widget.desktop-widget-0000000000000001.settings]
         background = true
         background_color = "surface"
-        background_opacity = 0.059999999999999998
+        background_opacity = 0.06
         display = "graph"
         shadow = true
         show_label = true
@@ -63,6 +63,9 @@ icon_size = 44
 reserve_space = false
 show_dots = true
 show_instance_count = false
+
+[hooks]
+started = "sunshine"
 
 [idle]
 behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
@@ -104,7 +107,7 @@ widget_order = [ "lockscreen-login-box@HDMI-A-1", "lockscreen-login-box@DP-1" ]
     type = "login_box"
 
         [lockscreen_widgets.widget."lockscreen-login-box@DP-1".settings]
-        background_color = "surface_variant"
+        background_color = "surface_container"
         background_opacity = 0.88
         background_radius = 12.0
         center_password_text = false
@@ -132,7 +135,7 @@ widget_order = [ "lockscreen-login-box@HDMI-A-1", "lockscreen-login-box@DP-1" ]
     type = "login_box"
 
         [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1".settings]
-        background_color = "surface_variant"
+        background_color = "surface_container"
         background_opacity = 0.88
         background_radius = 12.0
         center_password_text = false
@@ -149,14 +152,14 @@ widget_order = [ "lockscreen-login-box@HDMI-A-1", "lockscreen-login-box@DP-1" ]
         show_weather = true
 
 [notification]
-scale = 0.80000000447034836
+scale = 0.8000000044703484
 
 [plugins]
 enabled = [ "profidev/hypr-screen-mirror", "linux-fertxo/hyprland-visual-editor", "michael-retunzew/hyprland-settings" ]
 
 [shell]
 avatar_path = "/home/felipe/Imagens/EGS_Battlefield6_BattlefieldStudios_S1_2560x1440-6a45f8547ef32debb4e18b178809d63a.jpg"
-corner_radius_scale = 0.60000000894069672
+corner_radius_scale = 0.6000000089406967
 panel_anchor_bar = "default"
 
     [shell.panel]

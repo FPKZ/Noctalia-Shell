@@ -13,9 +13,6 @@ require("config.monitors")
 require("config.windowrules")
 require("config.workspaces")
 
--- >>> HYPRLAND VISUAL EDITOR (HVE) <<<
-pcall(function() dofile(os.getenv("HOME") .. "/.cache/noctalia/HVE/overlay.lua") end)
--- <<< HYPRLAND VISUAL EDITOR (HVE) <<<
 
 -- For Noctalia Color templates
 require("noctalia").apply_theme()
@@ -24,3 +21,7 @@ require("noctalia").apply_theme()
 -- personalizadas do usuário no painel do Noctalia (Displays/Telas, Aparência, Input)
 -- tenham prioridade e alterem a tela imediatamente.
 require("hyprland-settings")
+
+-- >>> HYPRLAND VISUAL EDITOR (HVE) <<<
+pcall(function() dofile(os.getenv("HOME") .. "/.cache/noctalia/HVE/overlay.lua") end)
+-- <<< HYPRLAND VISUAL EDITOR (HVE) <<<
