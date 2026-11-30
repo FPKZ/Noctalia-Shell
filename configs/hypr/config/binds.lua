@@ -191,3 +191,9 @@ hl.bind(mainMod .. " + SHIFT + F1", hl.dsp.exec_cmd(keybindsScript .. " --floati
 
 -- Atalhos Personalizados do Usuário
 pcall(require, "config.custom_binds")
+
+-- Submap para o gravador de atalhos (Keybinds GUI)
+-- Inibe atalhos globais do sistema enquanto o usuário grava teclas
+hl.define_submap("recorder_passthrough", function()
+    hl.bind("code:9999", hl.dsp.no_op())
+end)

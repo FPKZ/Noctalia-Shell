@@ -17,7 +17,7 @@ from ..widgets.key_recorder import KeySequenceRecorder, AccessibleButton
 
 # Importação defensiva das funções do keybinds-parser
 try:
-    from keybinds_parser import readable_key_to_lua
+    from keybinds_parser import readable_key_to_lua, find_shortcut_conflict
 except ImportError:
     import importlib.util
     script_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
@@ -25,6 +25,7 @@ except ImportError:
     parser_mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(parser_mod)
     readable_key_to_lua = parser_mod.readable_key_to_lua
+    find_shortcut_conflict = parser_mod.find_shortcut_conflict
 
 class AddShortcutDialog(QDialog):
     """Modal Interativo para Criar e Salvar Novo Atalho no Hyprland com foco em navegação por teclado."""
@@ -108,6 +109,12 @@ class AddShortcutDialog(QDialog):
         self.key_recorder = KeySequenceRecorder(initial_combo="", theme=self.theme, parent=self)
         self.key_recorder.keySequenceChanged.connect(self.update_preview)
         layout.addWidget(self.key_recorder)
+
+        # Banner informativo de Conflitos de Atalho
+        self.conflict_banner = QLabel(self)
+        self.conflict_banner.setWordWrap(True)
+        self.conflict_banner.hide()
+        layout.addWidget(self.conflict_banner)
 
         # Grade com parâmetros
         grid = QGridLayout()
@@ -260,11 +267,50 @@ class AddShortcutDialog(QDialog):
         desc = self.desc_input.text().strip() or (f"Ação ({readable})" if readable else "Nova Ação")
         cat = self.cat_combo.currentText()
 
+        # Detecção e Exibição de Conflitos em Tempo Real
+        if not readable:
+            self.conflict_banner.hide()
+        else:
+            conflicts = find_shortcut_conflict(readable)
+            if conflicts:
+                first = conflicts[0]
+                c_cat = first.get("category", "SISTEMA")
+                c_desc = first.get("desc", "Ação existente")
+                c_src = first.get("source_type", "").upper()
+                self.conflict_banner.setStyleSheet(
+                    "background-color: rgba(245, 158, 11, 0.15); border: 1.5px solid #f59e0b; "
+                    "border-radius: 8px; padding: 10px 14px; color: #fbbf24; font-size: 12px;"
+                )
+                self.conflict_banner.setText(
+                    f"⚠️ <b>Atenção — Atalho Conflitante Detectado:</b><br>"
+                    f"Esta combinação já está sendo utilizada por: <b>{c_desc}</b> "
+                    f"<span style='opacity: 0.8;'>({c_cat} • {c_src})</span>.<br>"
+                    f"<i>(Ao salvar, o seu novo atalho personalizado terá prioridade no Hyprland)</i>"
+                )
+                self.conflict_banner.show()
+            else:
+                self.conflict_banner.setStyleSheet(
+                    "background-color: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.4); "
+                    "border-radius: 8px; padding: 8px 14px; color: #4ade80; font-size: 12px;"
+                )
+                self.conflict_banner.setText("✨ <b>Combinação disponível:</b> Nenhum outro atalho do sistema utiliza estas teclas.")
+                self.conflict_banner.show()
+
         if self.is_release_bind():
             preview_text = f"-- category: {cat}\n-- {desc}\npcall(hl.unbind, {combo_lua})\nhl.bind({combo_lua}, {action_lua}, {{ release = true }})"
         else:
             preview_text = f"-- category: {cat}\n-- {desc}\npcall(hl.unbind, {combo_lua})\nhl.bind({combo_lua}, {action_lua})"
         self.preview_box.setText(preview_text)
+
+    def reject(self):
+        if hasattr(self, "key_recorder"):
+            self.key_recorder.cleanup()
+        super().reject()
+
+    def closeEvent(self, event):
+        if hasattr(self, "key_recorder"):
+            self.key_recorder.cleanup()
+        super().closeEvent(event)
 
     def save_shortcut(self):
         combo = self.get_readable_combo()

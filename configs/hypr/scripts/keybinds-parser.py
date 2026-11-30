@@ -614,6 +614,61 @@ def get_all_binds():
 
     return all_binds
 
+def normalize_combo(combo: str) -> str:
+    """Normaliza uma string de atalho para formato canônico comparável."""
+    if not combo:
+        return ""
+    c = combo.strip().lower()
+    if "soltar" in c:
+        return "super_release"
+    parts = [p.strip() for p in c.split("+") if p.strip()]
+    mod_order = {"super": 1, "meta": 1, "win": 1, "ctrl": 2, "control": 2, "shift": 3, "alt": 4, "altgr": 4}
+    norm_mods = []
+    others = []
+    for p in parts:
+        if p in ("super", "meta", "win", "super_l", "super_r"):
+            if "super" not in norm_mods:
+                norm_mods.append("super")
+        elif p in ("ctrl", "control", "ctrl_l", "ctrl_r"):
+            if "ctrl" not in norm_mods:
+                norm_mods.append("ctrl")
+        elif p in ("shift", "shift_l", "shift_r"):
+            if "shift" not in norm_mods:
+                norm_mods.append("shift")
+        elif p in ("alt", "alt_l", "alt_r", "altgr"):
+            if "alt" not in norm_mods:
+                norm_mods.append("alt")
+        elif p in ("escape", "esc"):
+            others.append("esc")
+        elif p in ("return", "enter"):
+            others.append("enter")
+        elif p in ("space", "espaço"):
+            others.append("space")
+        else:
+            others.append(p)
+    norm_mods.sort(key=lambda m: mod_order.get(m, 99))
+    return "+".join(norm_mods + sorted(others))
+
+def find_shortcut_conflict(combo: str, exclude_key: str = "", binds_cache: list = None) -> list:
+    """Procura se a combinação de teclas já está em uso por outros atalhos do sistema."""
+    norm_target = normalize_combo(combo)
+    if not norm_target:
+        return []
+
+    norm_exclude = normalize_combo(exclude_key) if exclude_key else ""
+    binds = binds_cache if binds_cache is not None else get_all_binds()
+    conflicts = []
+
+    for item in binds:
+        item_key = item.get("key", "")
+        norm_item = normalize_combo(item_key)
+        if norm_item and norm_item == norm_target:
+            if norm_exclude and norm_item == norm_exclude:
+                continue
+            conflicts.append(item)
+
+    return conflicts
+
 def main():
     all_binds = get_all_binds()
 

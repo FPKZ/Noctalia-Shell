@@ -2,11 +2,23 @@
 Widget Reutilizável de Captura e Gravação de Atalhos de Teclado.
 Princípio da Responsabilidade Única (SRP) e Segregação de Interfaces (ISP).
 """
+import subprocess
 from PySide6.QtCore import Qt, QEvent, Signal
 from PySide6.QtGui import QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton
 )
+
+def _set_hypr_passthrough(enable: bool):
+    """Ativa ou desativa o submap no Hyprland para que atalhos do sistema não interceptem a gravação."""
+    if enable:
+        cmd = 'hl.define_submap("recorder_passthrough", function() hl.bind("code:9999", hl.dsp.no_op()) end) hl.dispatch(hl.dsp.submap("recorder_passthrough"))'
+    else:
+        cmd = 'hl.dispatch(hl.dsp.submap("reset"))'
+    try:
+        subprocess.run(["hyprctl", "repl", cmd], timeout=0.5, capture_output=True)
+    except Exception:
+        pass
 
 class AccessibleButton(QPushButton):
     """Botão acessível que responde perfeitamente tanto a Espaço quanto a Enter/Return."""
@@ -146,6 +158,7 @@ class KeySequenceRecorder(QWidget):
         self.is_recording = True
         self.active_keys = set()
         self.recorded_keys = []
+        _set_hypr_passthrough(True)
         self._apply_recording_styles()
         self.display_label.setText("Pressione as teclas no teclado...")
 
@@ -156,6 +169,7 @@ class KeySequenceRecorder(QWidget):
 
     def stop_recording(self):
         self.is_recording = False
+        _set_hypr_passthrough(False)
         if self._target_window:
             self._target_window.removeEventFilter(self)
             self._target_window = None
@@ -171,6 +185,7 @@ class KeySequenceRecorder(QWidget):
 
     def cancel_recording(self):
         self.is_recording = False
+        _set_hypr_passthrough(False)
         if self._target_window:
             self._target_window.removeEventFilter(self)
             self._target_window = None
@@ -184,6 +199,21 @@ class KeySequenceRecorder(QWidget):
             self.cancel_recording()
         self.set_combo("")
         self.keySequenceChanged.emit("")
+
+    def cleanup(self):
+        """Garante liberação defensiva do submap no Hyprland."""
+        if self.is_recording:
+            self.cancel_recording()
+        else:
+            _set_hypr_passthrough(False)
+
+    def hideEvent(self, event):
+        self.cleanup()
+        super().hideEvent(event)
+
+    def closeEvent(self, event):
+        self.cleanup()
+        super().closeEvent(event)
 
     def eventFilter(self, obj, event: QEvent) -> bool:
         if not getattr(self, "is_recording", False):

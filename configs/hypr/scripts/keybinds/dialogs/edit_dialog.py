@@ -18,7 +18,8 @@ from ..widgets.key_recorder import KeySequenceRecorder, AccessibleButton
 try:
     from keybinds_parser import (
         readable_key_to_lua, update_hypr_bind_in_file,
-        delete_hypr_bind_in_file, update_kitty_bind
+        delete_hypr_bind_in_file, update_kitty_bind,
+        find_shortcut_conflict
     )
 except ImportError:
     import importlib.util
@@ -30,6 +31,7 @@ except ImportError:
     update_hypr_bind_in_file = parser_mod.update_hypr_bind_in_file
     delete_hypr_bind_in_file = parser_mod.delete_hypr_bind_in_file
     update_kitty_bind = parser_mod.update_kitty_bind
+    find_shortcut_conflict = parser_mod.find_shortcut_conflict
 
 class EditShortcutDialog(QDialog):
     """Modal para Editar um Atalho Específico e sua Linha de Origem com foco em teclado."""
@@ -128,6 +130,12 @@ class EditShortcutDialog(QDialog):
         self.key_recorder.keySequenceChanged.connect(self.update_preview)
         layout.addWidget(self.key_recorder)
 
+        # Banner informativo de Conflitos de Atalho
+        self.conflict_banner = QLabel(self)
+        self.conflict_banner.setWordWrap(True)
+        self.conflict_banner.hide()
+        layout.addWidget(self.conflict_banner)
+
         # 2. Descrição e Ação
         grid = QGridLayout()
         grid.setSpacing(10)
@@ -207,6 +215,35 @@ class EditShortcutDialog(QDialog):
         desc = self.desc_input.text().strip()
         stype = self.bind_item.get("source_type")
 
+        # Detecção e Exibição de Conflitos em Tempo Real
+        original_key = self.bind_item.get("key", "")
+        conflicts = find_shortcut_conflict(readable, exclude_key=original_key)
+        if conflicts:
+            first = conflicts[0]
+            c_cat = first.get("category", "SISTEMA")
+            c_desc = first.get("desc", "Ação existente")
+            c_src = first.get("source_type", "").upper()
+            self.conflict_banner.setStyleSheet(
+                "background-color: rgba(245, 158, 11, 0.15); border: 1.5px solid #f59e0b; "
+                "border-radius: 8px; padding: 10px 14px; color: #fbbf24; font-size: 12px;"
+            )
+            self.conflict_banner.setText(
+                f"⚠️ <b>Atenção — Atalho Conflitante Detectado:</b><br>"
+                f"Esta combinação já está sendo utilizada por: <b>{c_desc}</b> "
+                f"<span style='opacity: 0.8;'>({c_cat} • {c_src})</span>.<br>"
+                f"<i>(Ao salvar, a alteração poderá sobrescrever este comportamento)</i>"
+            )
+            self.conflict_banner.show()
+        elif readable and readable.lower() != original_key.lower():
+            self.conflict_banner.setStyleSheet(
+                "background-color: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.4); "
+                "border-radius: 8px; padding: 8px 14px; color: #4ade80; font-size: 12px;"
+            )
+            self.conflict_banner.setText("✨ <b>Combinação disponível:</b> Nenhum outro atalho do sistema utiliza estas teclas.")
+            self.conflict_banner.show()
+        else:
+            self.conflict_banner.hide()
+
         if stype in ("hyprland", "custom"):
             if self.is_release_bind() and "release" not in action:
                 prev = f"-- {desc}\nhl.bind({lua_key}, {action}, {{ release = true }})"
@@ -217,6 +254,16 @@ class EditShortcutDialog(QDialog):
         else:
             prev = f"[{readable}] ➜ {desc} ({action})"
         self.preview_box.setText(prev)
+
+    def reject(self):
+        if hasattr(self, "key_recorder"):
+            self.key_recorder.cleanup()
+        super().reject()
+
+    def closeEvent(self, event):
+        if hasattr(self, "key_recorder"):
+            self.key_recorder.cleanup()
+        super().closeEvent(event)
 
     def open_at_line(self):
         source_file = self.bind_item.get("source_file", "")

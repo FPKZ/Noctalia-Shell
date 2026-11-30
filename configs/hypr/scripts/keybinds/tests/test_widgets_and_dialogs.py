@@ -166,5 +166,23 @@ class TestWidgetsAndDialogs(unittest.TestCase):
         self.assertIn("Esc", dialog.key_recorder.recorded_keys)
         self.assertEqual(rejected, [True])  # Continua 1, não aumentou
 
+    def test_conflict_detection_in_add_dialog(self):
+        dialog = AddShortcutDialog(theme=DEFAULT_THEME)
+        # Com combo vazio, banner fica oculto
+        dialog.update_preview()
+        self.assertTrue(dialog.conflict_banner.isHidden())
+
+        # Com atalho conflitante (Super + Q existe no sistema)
+        dialog.key_recorder.set_combo("Super + Q")
+        dialog.update_preview()
+        self.assertFalse(dialog.conflict_banner.isHidden())
+        self.assertIn("Conflitante", dialog.conflict_banner.text())
+
+        # Com atalho livre (ex: Super + Alt + Shift + F12)
+        dialog.key_recorder.set_combo("Super + Alt + Shift + F12")
+        dialog.update_preview()
+        self.assertFalse(dialog.conflict_banner.isHidden())
+        self.assertIn("disponível", dialog.conflict_banner.text().lower())
+
 if __name__ == "__main__":
     unittest.main()
